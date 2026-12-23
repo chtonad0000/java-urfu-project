@@ -1,0 +1,39 @@
+name: Verify media portal
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run unit and integration tests
+        run: ./mvnw -B -ntp verify
+      - name: Start the portal with Docker Compose
+        run: docker compose up --build -d
+      - name: Check Swagger UI and OpenAPI
+        run: |
+          curl -fsSL --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/swagger-ui.html -o /dev/null
+          curl -fsS http://localhost:8080/v3/api-docs | jq -e '.paths["/api/podcasts"].post'
+      - name: Run the Postman collection
+        run: npx --yes newman@6.2.1 run postman/media-portal.postman_collection.json
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop the portal
+        if: always()
+        run: docker compose down -v

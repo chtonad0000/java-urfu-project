@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: media-portal
+  datasource:
+    url: jdbc:postgresql://localhost:5432/media
+    username: media
+    password: media
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      repositories:
+        enabled: false
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+
+springdoc:
+  default-produces-media-type: application/json
+  swagger-ui:
+    operations-sorter: method
+    tags-sorter: alpha
